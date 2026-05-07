@@ -28,6 +28,18 @@ class BooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "should reserve book" do
+    post reserve_book_url(@book), params: { reservation: { email: "test@example.com" } }, as: :json
+    assert_response :success
+  end
+
+  test "should not reserve book if already reserved" do
+    @book.update(status: 'reserved')
+
+    post reserve_book_url(@book), params: { reservation: { email: "test@example.com" } }, as: :json
+    assert_response :bad_request
+  end
+
   test "should destroy book" do
     assert_difference("Book.count", -1) do
       delete book_url(@book), as: :json

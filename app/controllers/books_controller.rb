@@ -1,13 +1,13 @@
 class BooksController < ApplicationController
-  before_action :set_book, only: %i[ show update destroy ]
+  before_action :set_book, only: %i[ show update destroy reserve ]
 
   # GET /books
   def index
-    @books = Book.all.order(rating: :desc, publication_date: :desc)
+    @books = Book.includes(:author).order(rating: :desc, publication_date: :desc)
     @books = @books.map do |book|
       { id:book.id, title: book.title, author_name: book.author.name }
     end
-    
+
     render json: @books
   end
 
@@ -43,10 +43,9 @@ class BooksController < ApplicationController
 
   # Report books
   def generate_report
-    books = Book.all
     report = []
 
-    books.each do |book|
+    Book.includes(:author).find_in_batches do |book|
       author = book.author
       total_books = author.books.count
       highest_rated_book = author.books.order(rating: :desc).first
@@ -66,6 +65,20 @@ class BooksController < ApplicationController
     render json: { report: report, generated_at: Time.now.to_s }
   end
 
+  def reserve
+    if @book.status == 'available'
+      if @book.update(status: 'reserved')
+        @reservation = Reservation.create(book: @book, email: reserve_params[:email])
+
+        render json: { message: "Book reserved successfully", reservation: @reservation }
+      else
+        render json: @book.errors, status: :unprocessable_entity
+      end
+    else
+      render json: { error: "Book is already reserved" }, status: :bad_request
+    end
+  end
+
   private
     # Use callbacks to share common setup or constraints between actions.
     def set_book
@@ -75,5 +88,9 @@ class BooksController < ApplicationController
     # Only allow a list of trusted parameters through.
     def book_params
       params.expect(book: [ :title, :author_id, :publication_date, :rating, :status ])
+    end
+
+    def reserve_params
+      params.expect(reservation: [ :email ])
     end
 end

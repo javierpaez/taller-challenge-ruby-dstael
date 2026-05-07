@@ -5,11 +5,11 @@ one:
   author: one
   publication_date: 2025-01-20 19:08:16
   rating: 1
-  status: MyString
+  status: available
 
 two:
   title: MyString
   author: two
   publication_date: 2025-01-20 19:08:16
   rating: 1
-  status: MyString
+  status: available
